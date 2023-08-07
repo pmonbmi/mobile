@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="utf-8">
+  <!--
+  Customize this policy to fit your own app's needs. For more guidance, please refer to the docs:
+      https://cordova.apache.org/docs/en/latest/
+  Some notes:
+    * https://ssl.gstatic.com is required only on Android and is needed for TalkBack to function properly
+    * Disables use of inline scripts in order to mitigate risk of XSS vulnerabilities. To change this:
+      * Enable inline JS: add 'unsafe-inline' to default-src
+  -->
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src * 'self' 'unsafe-inline' 'unsafe-eval' data: content:">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+
+  <meta name="theme-color" content="#fff">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="msapplication-tap-highlight" content="no">
+  <title>BACH Multi Infrastruktur</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <!-- Make sure you put this AFTER Leaflet's CSS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+
+  <link rel="stylesheet" href="framework7/framework7-bundle.min.css">
+  <link rel="stylesheet" href="css/icons.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+
+<body>
+  <div id="app">
+    <!-- Left panel with cover effect-->
+    <div class="panel panel-left panel-cover light panel-init">
+      <div class="view">
+        <div class="page">
+          <div class="navbar">
+            <div class="navbar-bg"></div>
+            <div class="navbar-inner">
+              <div class="title">Settings</div>
+            </div>
+          </div>
+          <div class="page-content">
+            <div class="list list-strong-ios list-outline-ios menu-list">
+              <ul>
+                <!-- <li><a class="item-content item-link ">
+                    <div class="item-media"><i class="icon material-icons if-md">settings</i></div>
+                    <div class="item-inner">
+                      <div class="item-title">Settings</div>
+                    </div>
+                  </a></li> -->
+                <li><a class="item-content item-link " id="logout">
+                    <div class="item-media"><i class="icon material-icons if-md">logout</i></div>
+                    <div class="item-inner">
+                      <div class="item-title">Keluar</div>
+                    </div>
+                  </a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Views/Tabs container -->
+    <div class="views tabs safe-areas">
+      <!-- Tabbar for switching views-tabs -->
+      <div class="toolbar toolbar-bottom tabbar-icons">
+        <div class="toolbar-inner">
+          <a href="#view-home" class="tab-link tab-link-active">
+            <i class="icon f7-icons if-not-md">gear</i>
+            <i class="icon material-icons if-md">home</i>
+            <span class="tabbar-label">Beranda</span>
+          </a>
+          <a href="#view-projects" class="tab-link">
+            <i class="icon f7-icons if-not-md">gear</i>
+            <i class="icon material-icons if-md">work</i>
+            <span class="tabbar-label">Proyek</span>
+          </a>
+          <a href="#view-task" class="tab-link">
+            <i class="icon f7-icons if-not-md">gear</i>
+            <i class="icon material-icons if-md">featured_play_list</i>
+            <span class="tabbar-label">Tugas</span>
+          </a>
+          <a href="#view-notification" class="tab-link">
+            <i class="icon f7-icons if-not-md">gear</i>
+            <i class="icon material-icons if-md">notifications</i>
+            <span class="tabbar-label">Notifikasi</span>
+          </a>
+
+        </div>
+      </div>
+
+      <!-- Your main view/tab, should have "view-main" class. It also has "tab-active" class -->
+      <div id="view-home" class="view view-main view-init tab tab-active" data-name="home" data-url="/home/">
+      </div>
+
+      <!-- Projects View -->
+      <div id="view-projects" class="view view-init tab" data-name="projects" data-url="/projects/">
+        <!-- Projects page will be loaded here dynamically from /projects/ route -->
+      </div>
+
+      <!-- Notification View -->
+      <div id="view-notification" class="view view-init tab" data-name="notification" data-url="/notification/">
+        <!-- Notification page will be loaded here dynamically from /notification/ route -->
+      </div>
+
+      <!-- Task View -->
+      <div id="view-task" class="view view-init tab" data-name="task" data-url="/task/">
+        <!-- Task page will be loaded here dynamically from /task/ route -->
+      </div>
+
+    </div>
+    <div class="login-screen" id="my-login-screen">
+      <div class="view">
+        <div class="page">
+          <div class="page-content login-screen-content">
+            <div class="login-screen-title">
+              <img src="assets/logo.png" alt="BACH Multi Infrastruktur" width="100" />
+            </div>
+            <div class="list">
+              <ul>
+                <li class="item-content item-input">
+                  <div class="item-inner">
+                    <div class="item-title item-label">Username</div>
+                    <div class="item-input-wrap">
+                      
+                      <input type="text" name="username" placeholder="Your username" value="herdi230515022544"/>
+                    </div>
+                  </div>
+                </li>
+                <li class="item-content item-input">
+                  <div class="item-inner">
+                    <div class="item-title item-label">Password</div>
+                    <div class="item-input-wrap">
+                      
+                      <input type="password" name="password" placeholder="Your password" value="a7236928"/>
+                    </div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+            <div class="list">
+              <ul>
+                <li class="padding-horizontal">
+                  <a class="item-content button button-raised button-fill color-blue login-button" style="color: white;">
+                    <div class="item-media"><i class="icon material-icons if-md">login</i></div>
+                    <div class="item-inner">
+                      <div class="item-title" style="color: white;">Masuk Aplikasi</div>
+                    </div>
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- CORDOVA_PLACEHOLDER_DONT_REMOVE -->
+  <!-- Framework7 library -->
+  <script src="js/localdata.js"></script>
+  <script src="framework7/framework7-bundle.min.js"></script>
+  <!-- Cordova APIs -->
+  <script src="js/cordova-app.js"></script>
+
+  <!-- App routes -->
+  <script src="js/routes.js"></script>
+  <!-- App store -->
+  <script src="js/store.js"></script>
+  <!-- App scripts -->
+  <script src="js/app.js"></script>
+</body>
+
+</html>

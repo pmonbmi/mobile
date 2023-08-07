@@ -1,0 +1,184 @@
+<template>
+  <div class="page">
+    <div class="navbar">
+      <div class="navbar-bg"></div>
+      <div class="navbar-inner">
+        <div class="left">
+          <a href="#" class="link icon-only panel-open" data-panel="left">
+            <i class="icon f7-icons if-not-md">menu</i>
+            <i class="icon material-icons if-md">menu</i>
+          </a>
+        </div>
+        <div class="title">Proyek</div>
+        <div class="subnavbar">
+          <form data-search-container=".search-list" data-search-in=".item-title" class="searchbar searchbar-init">
+            <div class="searchbar-inner">
+              <div class="searchbar-input-wrap">
+                <input type="search" placeholder="Search" />
+                <i class="searchbar-icon"></i>
+                <span class="input-clear-button"></span>
+              </div>
+              <span class="searchbar-disable-button">Cancel</span>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="page-content ptr-content" @ptr:refresh=${getData}>
+      <div class="ptr-preloader">
+        <div class="preloader"></div>
+        <div class="ptr-arrow"></div>
+      </div>
+      <div class="block no-padding-vertical" style="margin-bottom: 0px; margin-top: 15px;">
+        <div class="grid grid-cols-2">
+          <a href="#" class="button button-raised" id="category-picker" style="border-radius: 50px;">
+            Pilih Kategori
+            <i class="icon material-icons if-md">arrow_drop_down</i>
+          </a>
+          <a href="#" class="button button-raised" id="status-project-picker" style="border-radius: 50px;">
+            Pilih Status
+            <i class="icon material-icons if-md">arrow_drop_down</i>
+          </a>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-content">
+          <div class="list media-list links-list search-list no-safe-areas">
+            <ul class="list-tugas">
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+<script>
+  export default (props, { $update }) => {
+    setTimeout(() => {
+      getData(true)
+    }, 1);
+    function showData(json) {
+      $('.list-tugas').html('');
+      json.data.projects.forEach(item => {
+        item.created_at = item.created_at.split('T')[0]
+        var condition = ''
+        if (item.status == 'PENDING') {
+          item.status = 'Dikerjakan'
+          condition = 'style="color: orange;"'
+        } else {
+          item.status = 'Selesai'
+          condition = 'style="color: green;"'
+        }
+        $('.list-tugas').append(`
+                <li>
+                    <a href="#view-task"style="height: 100%" class="tab-link link-selected" data-selected="${item.system_id}">
+                      
+                    <div class="item-media">
+                        <i class="icon material-icons if-md">featured_play_list</i>
+                    </div>
+                    <div class="item-inner">
+                        <div class="item-title">${item.system_id}</div>
+                        <div class="item-subtitle">Progress : ${item.progress}% ${(item.milestone ? '- ' + item.milestone : '')}</div>
+                    </div>
+                    <div class="item-footer color-green">
+                        <div class="item-subtitle" ${condition}>${item.status}</div>
+                    </div>
+                    </a>
+                </li>
+              `);
+      })
+      $('.list-tugas').removeClass('skeleton-text skeleton-effect-wave');
+      $('.link-selected').click(function () {
+        var id = $(this).attr('data-selected')
+      })
+    }
+    var status2;
+    var category;
+    var status_picker2;
+    var category_picker;
+    const getData = (e, done) => {
+      $('.list-tugas').addClass('skeleton-text skeleton-effect-wave');
+      fetch(api_url + 'projects/' + JSON.parse(localStorage.getItem('session'))['project_id'] + '/'+JSON.parse(localStorage.getItem('session'))['role'])
+        .then(response => response.json())
+        .then(json => {
+          localStorage.setItem('project', JSON.stringify(json))
+          $('#status-project-picker').html('Pilih Status <i class="icon material-icons if-md">arrow_drop_down</i>')
+          $('#category-picker').html('Pilih Kategori <i class="icon material-icons if-md">arrow_drop_down</i>')
+          if (category_picker == undefined) {
+            category_picker = app.picker.create({
+              inputEl: '#category-picker',
+              cols: [
+                {
+                  textAlign: 'center',
+                  values: ['TOWER', 'FIBER'],
+                }
+              ],
+              on: {
+                closed: function () {
+                  category = category_picker.value[0]
+                  if (category != undefined) {
+                    $('#category-picker').html(category + ' <i class="icon material-icons if-md">arrow_drop_down</i>')
+                    var json = JSON.parse(localStorage.getItem('project'))
+                    var projects = []
+                    json.data.projects.forEach(item => {
+                      var id = (category == 'TOWER' ? 1 : 2)
+                      if (item.id_project == id){
+                        projects.push(item)
+                      }
+                    });
+                    json.data.projects = projects
+                    showData(json)
+                  }
+                }
+              },
+              toolbarCloseText: 'Selesai',
+            });
+          }
+          if (status_picker2 == undefined) {
+            status_picker2 = app.picker.create({
+              inputEl: '#status-project-picker',
+              cols: [
+                {
+                  textAlign: 'center',
+                  values: ['PENDING', 'COMPLETED'],
+                }
+              ],
+              on: {
+                closed: function () {
+                  status2 = status_picker2.value[0]
+                  if (status2 != undefined) {
+                    $('#status-project-picker').html(status2 + ' <i class="icon material-icons if-md">arrow_drop_down</i>')
+                    var json = JSON.parse(localStorage.getItem('project'))
+                    var projects = []
+                    json.data.projects.forEach(item => {
+                      if (item.status == status2){
+                        projects.push(item)
+                      }
+                    });
+                    json.data.projects = projects
+                    showData(json)
+                  }
+                }
+              },
+            });
+          } else {
+            $('#status-picker').html('Pilih Status <i class="icon material-icons if-md">arrow_drop_down</i>')
+          }
+          showData(json)
+          $update();
+          if (e != true) {
+            done();
+          }
+        }).catch(err => {
+          if (localStorage.getItem('project') != null) {
+            showData(JSON.parse(localStorage.getItem('project')))
+          }
+          if (e != true) {
+            done();
+          }
+        })
+    }
+
+    return $render;
+  }
+</script>

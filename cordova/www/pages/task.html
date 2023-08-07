@@ -1,0 +1,249 @@
+<template>
+  <div class="page">
+    <div class="navbar">
+      <div class="navbar-bg"></div>
+      <div class="navbar-inner">
+        <div class="left">
+          <a href="#" class="link icon-only panel-open" data-panel="left">
+            <i class="icon f7-icons if-not-md">menu</i>
+            <i class="icon material-icons if-md">menu</i>
+          </a>
+        </div>
+        <div class="title">Tugas</div>
+      </div>
+    </div>
+    <div class="page-content ptr-content" @ptr:refresh=${getData}>
+      <div class="ptr-preloader">
+        <div class="preloader"></div>
+        <div class="ptr-arrow"></div>
+      </div>
+      <button class="button button-large" id="project-picker" style="border-radius: 0px;">
+        FIB-20230104-201220
+        <i class="icon material-icons if-md">arrow_drop_down</i>
+      </button>
+
+      <div id="map"></div>
+      <div class="toolbar toolbar-bottom tabbar">
+        <div class="toolbar-inner">
+          <a href="#tab-1" class="tab-link tab-link-active">Informasi</a>
+          <a href="#tab-2" class="tab-link">Tugas</a>
+        </div>
+      </div>
+      <div class="tabs">
+        <div id="tab-1" class="tab tab-active">
+          <div class="block-title text-tugas-terbaru" style="margin-top: 10px;margin-bottom: 0px;">Progress :</div>
+          <div class="block block-strong block-outline" style="margin-top: 10px;margin-bottom: 0px;">
+            <p style="margin-top: 0px; margin-bottom: -10px;" class="progressbars"></p>
+          </div>
+          <div class="block-title text-tugas-terbaru" style="margin-top: 10px;margin-bottom: 0px;">Detail Proyek :</div>
+          <div class="block block-strong block-outline" style="margin-top: 10px;">
+            <div class="table_information"></div>
+          </div>
+        </div>
+        <div id="tab-2" class="tab">
+          <div class="block no-padding-vertical" style="margin-bottom: 0px; margin-top: 15px;">
+            <div class="grid grid-cols-2">
+              <div class="block-title text-tugas-terbaru" style="margin-top: 10px;margin-bottom: 0px;">Daftar Tugas :
+              </div>
+              <a href="#" class="button button-raised" id="status-picker" style="border-radius: 50px;">
+                Pilih Status
+                <i class="icon material-icons if-md">arrow_drop_down</i>
+              </a>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-content">
+              <div class="list links-list search-list no-safe-areas">
+                <ul class="list_tugas">
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</template>
+<script>
+  export default (props, { $update }) => {
+    app.on('pageInit', function (e, page) {
+      if (e.position == 'current') {
+        getData(true)
+        setTimeout(() => {
+          initializeMap();
+        }, 1300);
+      }
+    });
+
+    function showDataTask(json, system_id = '') {
+      console.log(json.data)
+      if (system_id == '') {
+        system_id = json.data[0].system_id
+      }
+      var data = json.data.filter(function (item) {
+        return item.system_id == system_id
+      })[0]
+      $('.list_information').html('')
+
+      // looping data.data
+      var table_data = ''
+      for (var key in data.data) {
+        if (data.data.hasOwnProperty(key)) {
+          var value = data.data[key];
+          key = key.replace(/_/g, ' ').replace(/(?: |\b)(\w)/g, function (key) {
+            return key.toUpperCase();
+          });
+          value = (value == null) ? '-' : value
+          table_data += `<tr> <td style="width: 50%;"><b>${key}</b></td> <td style="width: 50%;">${value}</td> </tr>`
+        }
+      }
+      $('.table_information').html(` <table> ${table_data} </table> `)
+      $('.progressbars').html(`
+      <span data-progress="${data.progress}" class="progressbar" style="margin-bottom: 5px;"></span> ${data.progress}% (Dalam Proses)
+      `)
+      $('.list_tugas').html('')
+      data.todo.forEach(item => {
+        // split space created_at
+        item.created_at = item.created_at.split('T')[0]
+        var condition = ''
+        if (item.status == 'WAITING') {
+          status = 'Menunggu'
+        }
+        if (item.status == 'INPROGRESS') {
+          status = 'Dikerjakan'
+          condition = 'style="color: orange"'
+        }
+        if (item.status == 'COMPLETED') {
+          status = 'Selesai'
+          condition = 'style="color: green"'
+        }
+        if (item.status == 'DECLINED') {
+          status = 'Ditolak'
+          condition = 'style="color: red"'
+        }
+        if (item.plan_date == null) {
+          item.plan_date = ''
+        }
+        $('.list_tugas').append(`
+          <li>
+            <a href="/task/${item.id}/">
+            <div class="item-media">
+                <i class="icon material-icons if-md">featured_play_list</i>
+            </div>
+            <div class="item-inner">
+                <div class="item-title">${item.milestone}</div>
+                <div class="item-subtitle">${item.plan_date}</div>
+            </div>
+            <div class="item-footer color-green">
+                <div class="item-subtitle" ${condition}>${status}</div>
+            </div>
+            </a>
+        </li>
+        `)
+      });
+
+    }
+    var status;
+    var status_picker;
+    var project_picker;
+    const getData = (e, done) => {
+      fetch(api_url + 'project/' + JSON.parse(localStorage.getItem('session'))['project_id'] + '/'+JSON.parse(localStorage.getItem('session'))['role']+'?status=' + status)
+        .then(response => response.json())
+        .then(json => {
+          setTimeout(() => {
+            localStorage.setItem('task', JSON.stringify(json))
+          }, 1000);
+          // get query string
+          var system_id_list = json.data.map(function (item) {
+            return item.system_id
+          })
+          if (project_picker == undefined) {
+            $('#project-picker').html(system_id_list[0] + '<i class="icon material-icons if-md">arrow_drop_down</i>')
+            project_picker = app.picker.create({
+              inputEl: '#project-picker',
+              cols: [
+                {
+                  textAlign: 'center',
+                  values: system_id_list
+                }
+              ],
+              on: {
+                closed: function () {
+                  var system_id = $('#project-picker').val().split(' ')[0]
+                  $('#project-picker').html(system_id + '<i class="icon material-icons if-md">arrow_drop_down</i>')
+                  showDataTask(json, system_id)
+                }
+              },
+              // default value
+              // value: [selected_system_id],
+              toolbarCloseText: 'Selesai',
+            });
+            // if (selected_system_id) {
+            //   $('#project-picker').html(selected_system_id + '<i class="icon material-icons if-md">arrow_drop_down</i>')
+            // }
+          }
+          
+          if (status_picker == undefined) {
+            status_picker = app.picker.create({
+                inputEl: '#status-picker',
+                cols: [
+                  {
+                    textAlign: 'center',
+                    values: ['WAITING', 'INPROGRESS', 'COMPLETED'],
+                  }
+                ],
+                on: {
+                  closed: function () {
+                    status = $('#status-picker').val()
+                    $('#status-picker').html(status + '<i class="icon material-icons if-md">arrow_drop_down</i>')
+                    var json = JSON.parse(localStorage.getItem('task'))
+                    json.data.forEach(item => {
+                      var todo = []
+                      item.todo.forEach(item => {
+                        if (item.status == status) {
+                          todo.push(item)
+                        }
+                      });
+                      item.todo = todo
+                    });
+                    showDataTask(json, $('#project-picker').val().split(' ')[0])
+                  }
+                },
+              });
+          }else{
+            $('#status-picker').html('Pilih Status <i class="icon material-icons if-md">arrow_drop_down</i>')
+          }
+          showDataTask(json, $('#project-picker').val().split(' ')[0])
+          $update();
+          if (e != true) {
+            done();
+          }
+        }).catch(err => {
+          if (localStorage.getItem('task') != null) {
+            showDataTask(JSON.parse(localStorage.getItem('task')))
+          }
+          if (e != true) {
+            done();
+          }
+        })
+    }
+    const initializeMap = () => {
+      var map = L.map('map').setView([-6.1753924, 106.8271528], 20);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+      }).addTo(map);
+      L.marker([-6.1753924, 106.8271528]).addTo(map)
+        .bindPopup('A pretty CSS3 popup.<br> Easily customizable.')
+        .openPopup();
+    };
+
+    return $render;
+  }
+
+</script>
+<style>
+  #map {
+    height: 180px;
+  }
+</style>

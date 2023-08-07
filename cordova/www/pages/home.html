@@ -1,0 +1,191 @@
+<template>
+    <div class="page" data-name="home">
+        <!-- Top Navbar -->
+        <div class="navbar">
+            <div class="navbar-bg"></div>
+            <div class="navbar-inner">
+                <div class="left">
+                    <a href="#" class="link icon-only panel-open" data-panel="left">
+                        <i class="icon f7-icons if-not-md">menu</i>
+                        <i class="icon material-icons if-md">menu</i>
+                    </a>
+                <img src="assets/logo.png" alt="BACH Multi Infrastruktur" width="50" style="margin-top: 5px;" />
+
+                </div>
+                <div class="right padding-horizontal">
+                    <h5 class="text-subtitle text-username">Hery Suberham</h5>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scrollable page content-->
+        <div class="page-content ptr-content" @ptr:refresh=${getData}>
+            <div class="ptr-preloader">
+                <div class="preloader"></div>
+                <div class="ptr-arrow"></div>
+            </div>
+            <div class="swiper-container swiper-top" style="margin-bottom: 0px;">
+                <div class="swiper-pagination"></div>
+                <div class="swiper-wrapper">
+                </div>
+            </div>
+            <div class="block-title text-notifikasi-terbaru" style="margin-top: 0px;">Notifikasi Terbaru :</div>
+            <div class="card">
+                <div class="card-content">
+                    <div class="list media-list list-notifikasi-terbaru no-safe-areas">
+                        <ul class="list_notifications">
+                        </ul>
+                    </div>
+                </div>
+                <a href="#view-notification" class="tab-link button button-raised">
+                    Lihat Semua Notifikasi
+                    <i class="icon material-icons if-md">arrow_right</i>
+                </a>
+
+            </div>
+            <div class="block-title text-tugas-terbaru" style="margin-top: 0px;">Tugas Terbaru :</div>
+            <div class="card">
+                <div class="card-content">
+                    <div class="list links-list list-tugas-terbaru no-safe-areas">
+                        <ul class="list_tugas_dash">
+                        </ul>
+                    </div>
+                </div>
+                <a href="#view-task" class="tab-link button button-raised">
+                    Lihat Semua Tugas
+                    <i class="icon material-icons if-md">arrow_right</i>
+                </a>
+            </div>
+
+        </div>
+    </div>
+</template>
+<script>
+    export default (props, { $update }) => {
+        setTimeout(() => {
+            getData(true)
+            $('.text-username').html(JSON.parse(localStorage.getItem('session'))['username'])
+        }, 1);
+        function showData(json) {
+            var tower = 0; var fiber = 0; var tugas = json.data.todos.length;
+            json.data.projects.forEach(item => {
+                if (item.id_project == 1) { tower++ }
+                if (item.id_project == 2) { fiber++ }
+            });
+            $('.list_tugas_dash').html('')
+            // json.data.todos limit 3 array last
+            json.data.todos = json.data.todos.slice(Math.max(json.data.todos.length - 5, 0))
+            // sort json.data.todos by created_at
+            // json.data.todos.sort(function(a, b) {
+            //     return new Date(b.created_at) - new Date(a.created_at);
+            // });
+            json.data.todos.forEach(item => {
+                // split space created_at
+                item.created_at = item.created_at.split('T')[0]
+                var condition = ''
+                if (item.status == 'WAITING') {
+                    item.status = 'Menunggu'
+                }
+                if (item.status == 'INPROGRESS') {
+                    item.status = 'Dikerjakan'
+                    condition = 'style="color: orange"'
+                }
+                if (item.plan_date == null) {
+                    item.plan_date = ''
+                }
+                console.log(item.id)
+                $('.list_tugas_dash').append(`
+                    <li>
+                        <a href="/task/${item.id}/">
+                        <div class="item-media">
+                            <i class="icon material-icons if-md">featured_play_list</i>
+                        </div>
+                        <div class="item-inner">
+                            <div class="item-title">${item.milestone}</div>
+                            <div class="item-subtitle">${item.plan_date}</div>
+                        </div>
+                        <div class="item-footer color-green">
+                            <div class="item-subtitle" ${condition}>${item.status}</div>
+                        </div>
+                        </a>
+                    </li>
+                `);
+            })
+            $('.list_notifications').html('')
+            json.data.notifications.forEach(item => {
+                item.created_at = item.created_at.replace('T', ' ').replace('Z', '').replace('.000000', '')
+                $('.list_notifications').append(`
+                    <li class="item-content preview-notification" data-notification="${btoa(item.notification)}">
+                        <div class="item-media">
+                            <i class="icon material-icons if-md">notifications</i>
+                        </div>
+                        <div class="item-inner">
+                            <div class="item-title-row">
+                                <div class="item-title">${item.system_id}</div>
+                                <div class="item-after">${item.created_at}</div>
+                            </div>
+                            <div class="item-subtitle">
+                                ${item.notification}
+                            </div>
+                        </div>
+                    </li>
+                `);
+            })
+            $('.swiper-top .swiper-wrapper').html(`
+                        <div class="swiper-slide">
+                            <div class="card">
+                                <div class="card-header no-padding-vertical">Proyek<i class="icon material-icons if-md">work</i></div>
+                                <div class="card-footer no-padding-vertical">${tower} Tower ${fiber} Fiber</div>    
+                            </div>
+                        </div>
+                        <div class="swiper-slide">
+                            <div class="card">
+                                <div class="card-header no-padding-vertical">Tugas<i class="icon material-icons if-md">featured_play_list</i></div>
+                                <div class="card-footer no-padding-vertical">${tugas} Tugas</div>    
+                            </div>
+                        </div>
+                    `);
+            app.swiper.create('.swiper-top', {
+                slidesPerView: 2,
+            });
+            $('.swiper-top').removeClass('skeleton-text skeleton-effect-wave');
+            $('.text-tugas-terbaru').removeClass('skeleton-text skeleton-effect-wave');
+            $('.text-notifikasi-terbaru').removeClass('skeleton-text skeleton-effect-wave');
+            $('.btn-notifikasi-terbaru').removeClass('skeleton-text skeleton-effect-wave');
+            $('.list-notifikasi-terbaru').removeClass('skeleton-text skeleton-effect-wave');
+            $('.list-tugas-terbaru').removeClass('skeleton-text skeleton-effect-wave');
+            $('.preview-notification').on('click', function () {
+                var notification = $(this).data('notification')
+                app.dialog.alert(atob(notification), 'Notifikasi')
+            })
+        }
+
+        const getData = (e, done) => {
+            $('.swiper-top').addClass('skeleton-text skeleton-effect-wave');
+            $('.text-tugas-terbaru').addClass('skeleton-text skeleton-effect-wave');
+            $('.text-notifikasi-terbaru').addClass('skeleton-text skeleton-effect-wave');
+            $('.btn-notifikasi-terbaru').addClass('skeleton-text skeleton-effect-wave');
+            $('.list-notifikasi-terbaru').addClass('skeleton-text skeleton-effect-wave');
+            $('.list-tugas-terbaru').addClass('skeleton-text skeleton-effect-wave');
+            fetch(api_url + 'dashboard/'+JSON.parse(localStorage.getItem('session'))['project_id']+'/'+JSON.parse(localStorage.getItem('session'))['role']).then(response => response.json())
+                .then(json => {
+                    localStorage.setItem('dashboard', JSON.stringify(json))
+                    showData(json)
+                    $update();
+                    if (e != true) {
+                        done();
+                    }
+                }).catch(err => {
+                    if (localStorage.getItem('dashboard') != null) {
+                        showData(JSON.parse(localStorage.getItem('dashboard')))
+                    }
+                    // console.log(err)
+                    if (e != true) {
+                        done();
+                    }
+                })
+        }
+
+        return $render;
+    }
+</script>

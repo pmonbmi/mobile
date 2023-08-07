@@ -1,0 +1,122 @@
+<template>
+  <div class="page">
+    <div class="navbar">
+      <div class="navbar-bg"></div>
+      <div class="navbar-inner">
+        <div class="left">
+          <a href="#" class="link icon-only panel-open" data-panel="left">
+            <i class="icon f7-icons if-not-md">menu</i>
+            <i class="icon material-icons if-md">menu</i>
+          </a>
+        </div>
+        <div class="title">Notifikasi</div>
+        <div class="subnavbar">
+          <form data-search-container=".search-list" data-search-in=".item-title" class="searchbar searchbar-init">
+            <div class="searchbar-inner">
+              <div class="searchbar-input-wrap">
+                <input type="search" placeholder="Search" />
+                <i class="searchbar-icon"></i>
+                <span class="input-clear-button"></span>
+              </div>
+              <span class="searchbar-disable-button">Cancel</span>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="page-content ptr-content" @ptr:refresh=${getData}>
+      <div class="ptr-preloader">
+        <div class="preloader"></div>
+        <div class="ptr-arrow"></div>
+      </div>
+      <!-- <div class="block no-padding-vertical" style="margin-bottom: 0px; margin-top: 15px;">
+        <div class="grid grid-cols-2">
+          <a href="#" class="button button-raised" id="status-picker" style="border-radius: 50px;">
+            Pilih Proyek
+            <i class="icon material-icons if-md">arrow_drop_down</i>
+          </a>
+          <a href="#" class="button button-raised" id="status-picker" style="border-radius: 50px;">
+            Pilih Tugas
+            <i class="icon material-icons if-md">arrow_drop_down</i>
+          </a>
+        </div>
+      </div> -->
+      <div class="card">
+        <div class="card-content">
+          <div class="list media-list list-notifikasi-terbaru no-safe-areas">
+            <ul class="list_notifications2">
+            </ul>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</template>
+<script>
+  export default (props, { $update }) => {
+    setTimeout(() => {
+      getData(true)
+    }, 1);
+
+    function showDataNotification(json) {
+      $('.list_notifications2').html('')
+      json.data.notifications.forEach(item => {
+        item.created_at = item.created_at.replace('T', ' ').replace('Z', '').replace('.000000', '')
+        $('.list_notifications2').append(`
+        <li class="item-content preview-notification2" data-notification="${btoa(item.notification)}">
+                        <div class="item-media">
+                            <i class="icon material-icons if-md">notifications</i>
+                        </div>
+                        <div class="item-inner">
+                            <div class="item-title-row">
+                                <div class="item-title">${item.system_id}</div>
+                                <div class="item-after">${item.created_at}</div>
+                            </div>
+                            <div class="item-subtitle">
+                                ${item.notification}
+                            </div>
+                        </div>
+                    </li>
+                `);
+      })
+      $('.text-notifikasi-terbaru').removeClass('skeleton-text skeleton-effect-wave');
+      $('.btn-notifikasi-terbaru').removeClass('skeleton-text skeleton-effect-wave');
+      $('.list-notifikasi-terbaru').removeClass('skeleton-text skeleton-effect-wave');
+      $('.preview-notification2').on('click', function () {
+          var notification = $(this).data('notification')
+          app.dialog.alert(atob(notification), 'Notifikasi')
+      })
+    }
+
+    const getData = (e, done) => {
+      $('.text-notifikasi-terbaru').addClass('skeleton-text skeleton-effect-wave');
+      $('.btn-notifikasi-terbaru').addClass('skeleton-text skeleton-effect-wave');
+      $('.list-notifikasi-terbaru').addClass('skeleton-text skeleton-effect-wave');
+      fetch(api_url + 'notifications/' + JSON.parse(localStorage.getItem('session'))['project_id'] + '/'+JSON.parse(localStorage.getItem('session'))['role']).then(response => response.json())
+        .then(json => {
+          localStorage.setItem('notification', JSON.stringify(json))
+          showDataNotification(json)
+          $update();
+          if (e != true) {
+            done();
+          }
+        }).catch(err => {
+          if (localStorage.getItem('notification') != null) {
+            showDataNotification(JSON.parse(localStorage.getItem('notification')))
+          }
+          console.log(err)
+          if (e != true) {
+            done();
+          }
+        })
+    }
+    return $render;
+  }
+
+</script>
+<style>
+  #map {
+    height: 180px;
+  }
+</style>
